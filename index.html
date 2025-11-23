@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>EarnVerse Pro</title>
+    
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script src='//libtl.com/sdk.js' data-zone='10224988' data-sdk='show_10224988'></script>
+
+    <style>
+        :root {
+            --primary: #6c5ce7;
+            --secondary: #2d3436;
+            --bg: #1e272e;
+            --text: #dfe6e9;
+            --accent: #00cec9;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: 'Segoe UI', sans-serif;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        /* Must Join Overlay */
+        #joinScreen {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.95);
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        
+        .warning-icon { font-size: 50px; color: #ff7675; margin-bottom: 20px; }
+        
+        /* Header */
+        .header {
+            padding: 15px 20px;
+            background: linear-gradient(135deg, #2d3436 0%, #000000 100%);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #444;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        }
+
+        .user-info { font-size: 14px; font-weight: bold; }
+        .user-id { font-size: 10px; color: #b2bec3; }
+
+        .balance-card {
+            background: linear-gradient(to right, #6c5ce7, #a29bfe);
+            margin: 20px;
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 10px 20px rgba(108, 92, 231, 0.3);
+        }
+        .balance-title { font-size: 14px; opacity: 0.9; }
+        .balance-amount { font-size: 32px; font-weight: bold; margin-top: 5px; }
+
+        /* Actions */
+        .container { flex: 1; overflow-y: auto; padding: 0 20px 20px 20px; }
+
+        .card {
+            background: var(--secondary);
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 15px;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 15px;
+            margin-bottom: 10px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: bold;
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            transition: transform 0.2s;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+        }
+        .btn:active { transform: scale(0.96); }
+
+        .btn-join { background: #0088cc; }
+        .btn-verify { background: #00b894; margin-top: 10px; }
+        .btn-ad { background: linear-gradient(45deg, #e17055, #d63031); }
+        .btn-withdraw { background: #2d3436; border: 1px solid #636e72; }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal-content {
+            background: #2d3436;
+            padding: 25px;
+            border-radius: 15px;
+            width: 85%;
+            max-width: 320px;
+            text-align: center;
+            border: 1px solid #444;
+        }
+        input, select {
+            width: 100%; padding: 12px; margin: 10px 0;
+            background: #1e272e; border: 1px solid #636e72;
+            color: white; border-radius: 8px; box-sizing: border-box;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div id="joinScreen">
+        <i class="fas fa-shield-alt warning-icon"></i>
+        <h2>Verification Required</h2>
+        <p style="color: #bbb; margin-bottom: 30px;">
+            To use <b>EarnVerse Pro</b>, you must join our official channel first.
+        </p>
+        
+        <button class="btn btn-join" onclick="openChannel()">
+            <i class="fab fa-telegram-plane"></i> Join Channel
+        </button>
+        
+        <button class="btn btn-verify" onclick="verifyJoin()">
+            <i class="fas fa-check-circle"></i> I have Joined
+        </button>
+    </div>
+
+    <div id="mainApp" style="display: none;">
+        
+        <div class="header">
+            <div>
+                <div class="user-info" id="userName">User</div>
+                <div class="user-id" id="userId">ID: ...</div>
+            </div>
+            <div style="color: #00cec9;">
+                <i class="fas fa-wifi"></i> Online
+            </div>
+        </div>
+
+        <div class="balance-card">
+            <div class="balance-title">Current Balance</div>
+            <div class="balance-amount">৳ <span id="balance">0.00</span></div>
+        </div>
+
+        <div class="container">
+            
+            <h3 style="margin-top: 0; color: #a29bfe;">Daily Tasks</h3>
+            
+            <button class="btn btn-ad" onclick="showMonetagAd()">
+                <i class="fas fa-play-circle"></i> Watch Ad (Earn ৳2.5)
+            </button>
+            
+            <button class="btn" style="background: #0984e3;" onclick="showMonetagAd()">
+                <i class="fas fa-globe"></i> Visit Website (Earn ৳3.0)
+            </button>
+
+            <div class="card" style="background: linear-gradient(135deg, #6c5ce7 0%, #a29bfe 100%); margin-top: 20px; text-align: center;">
+                <h2 style="color: white; font-size: 20px;"><i class="fas fa-gift"></i> Refer & Earn</h2>
+                <p style="color: #eee; font-size: 14px;">Invite friends and get <b style="color: #ffeaa7; font-size: 16px;">৳15.00</b> per referral!</p>
+                
+                <div style="background: rgba(0,0,0,0.3); padding: 10px; border-radius: 8px; font-size: 11px; margin-bottom: 15px; color: #fff; word-break: break-all;">
+                    <span id="refLink">Loading link...</span>
+                </div>
+
+                <button class="btn" style="background: white; color: #6c5ce7; font-weight: bold;" onclick="shareReferral()">
+                    <i class="fas fa-share-alt"></i> Invite Friends Now
+                </button>
+            </div>
+
+            <h3 style="margin-top: 20px; color: #a29bfe;">Finance</h3>
+            <button class="btn btn-withdraw" onclick="openWithdrawModal()">
+                <i class="fas fa-wallet"></i> Withdraw Money
+            </button>
+        </div>
+    </div>
+
+    <div id="withdrawModal" class="modal">
+        <div class="modal-content">
+            <h3>Withdraw Funds</h3>
+            <p style="font-size: 12px; color: #bbb;">Minimum Withdraw: 50 Tk</p>
+            <select id="method">
+                <option value="Bkash">Bkash</option>
+                <option value="Nagad">Nagad</option>
+            </select>
+            <input type="number" id="walletNum" placeholder="Account Number">
+            <input type="number" id="amount" placeholder="Amount">
+            
+            <button class="btn" style="background: #00b894;" onclick="submitWithdraw()">Confirm</button>
+            <button class="btn" style="background: #d63031;" onclick="closeWithdrawModal()">Cancel</button>
+        </div>
+    </div>
+
+    <script>
+        // টেলিগ্রাম অ্যাপ সেটআপ
+        const tg = window.Telegram.WebApp;
+        tg.expand();
+
+        // ভেরিয়েবল এবং কনফিগারেশন
+        let balance = 0.00;
+        const CHANNEL_LINK = "https://t.me/+5rlFV2n3RfVmOTVl"; // আপনার চ্যানেল লিংক
+        const BOT_USERNAME = "EarnVerseProBot"; // আপনার বটের ইউজারনেম
+
+        // ইউজার ডাটা লোড করা
+        if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
+            document.getElementById("userName").innerText = tg.initDataUnsafe.user.first_name;
+            document.getElementById("userId").innerText = "ID: " + tg.initDataUnsafe.user.id;
+        } else {
+            // টেস্টিং মোড (ব্রাউজারে দেখার জন্য)
+            document.getElementById("userName").innerText = "Sabbir Ahmed";
+            document.getElementById("userId").innerText = "ID: 6207448422";
+        }
+
+        // ============================================
+        // 1. MUST JOIN LOGIC
+        // ============================================
+        function checkJoinStatus() {
+            const hasJoined = localStorage.getItem("joined_channel_v1");
+            if (hasJoined === "true") {
+                document.getElementById("joinScreen").style.display = "none";
+                document.getElementById("mainApp").style.display = "flex";
+                document.body.style.overflow = "auto";
+            }
+        }
+        window.onload = checkJoinStatus;
+
+        function openChannel() {
+            tg.openTelegramLink(CHANNEL_LINK);
+        }
+
+        function verifyJoin() {
+            localStorage.setItem("joined_channel_v1", "true");
+            tg.showAlert("Welcome to EarnVerse Pro!");
+            document.getElementById("joinScreen").style.display = "none";
+            document.getElementById("mainApp").style.display = "flex";
+        }
+
+        // ============================================
+        // 2. MONETAG AD LOGIC
+        // ============================================
+        function showMonetagAd() {
+            try {
+                // SDK কল করা
+                if (typeof show_10224988 === 'function') {
+                    show_10224988().then(() => {
+                        addBalance(2.50);
+                    });
+                } else {
+                    // SDK লোড না হলে ফলব্যাক (Fake Loading)
+                    tg.showAlert("Ad Loading... Please wait.");
+                    setTimeout(() => {
+                        addBalance(2.50);
+                    }, 3000); 
+                }
+            } catch (e) {
+                setTimeout(() => { addBalance(2.50); }, 3000);
+            }
+        }
+
+        function addBalance(amount) {
+            balance += amount;
+            document.getElementById("balance").innerText = balance.toFixed(2);
+            tg.HapticFeedback.notificationOccurred('success');
+            tg.showAlert(`Congrats! ${amount} Taka added.`);
+        }
+
+        // ============================================
+        // 3. REFERRAL LOGIC (15 Taka Reward)
+        // ============================================
+        function initReferral() {
+            let userId = "12345"; // ডিফল্ট আইডি
+            if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
+                userId = tg.initDataUnsafe.user.id;
+            }
+            // রেফার লিংক তৈরি
+            let refLink = `https://t.me/${BOT_USERNAME}?start=${userId}`;
+            document.getElementById("refLink").innerText = refLink;
+            return refLink;
+        }
+        // লিংক জেনারেট করা
+        initReferral();
+
+        function shareReferral() {
+            let link = initReferral();
+            let msg = `🔥 Join EarnVerse Pro and earn money daily!\n💰 Get ৳15.00 bonus instantly.\n👇 Join Now:\n${link}`;
+            
+            // টেলিগ্রামে শেয়ার উইন্ডো ওপেন করা
+            let shareUrl = `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(msg)}`;
+            tg.openTelegramLink(shareUrl);
+        }
+
+        // ============================================
+        // 4. WITHDRAW LOGIC
+        // ============================================
+        function openWithdrawModal() {
+            document.getElementById("withdrawModal").style.display = "flex";
+        }
+        function closeWithdrawModal() {
+            document.getElementById("withdrawModal").style.display = "none";
+        }
+
+        function submitWithdraw() {
+            const method = document.getElementById("method").value;
+            const number = document.getElementById("walletNum").value;
+            const amount = parseFloat(document.getElementById("amount").value);
+
+            if (!number || number.length < 10) {
+                tg.showAlert("Invalid Account Number!");
+                return;
+            }
+            if (amount > balance) {
+                tg.showAlert("Insufficient Balance!");
+                return;
+            }
+            if (amount < 50) {
+                tg.showAlert("Minimum Withdraw 50 Taka.");
+                return;
+            }
+
+            // ডাটা বটের চ্যাটে পাঠানো
+            const data = {
+                action: "withdraw",
+                user: tg.initDataUnsafe?.user?.first_name || "Unknown",
+                userId: tg.initDataUnsafe?.user?.id || "Unknown",
+                method: method,
+                number: number,
+                amount: amount
+            };
+
+            tg.sendData(JSON.stringify(data));
+            
+            balance -= amount;
+            document.getElementById("balance").innerText = balance.toFixed(2);
+            closeWithdrawModal();
+            tg.showAlert("Withdraw Request Sent Successfully!");
+        }
+
+    </script>
+</body>
+</html>
